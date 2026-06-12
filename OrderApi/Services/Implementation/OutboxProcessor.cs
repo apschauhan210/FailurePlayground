@@ -55,6 +55,6 @@ public class OutboxProcessor: IOutboxProcessor
 
         await _db.SaveChangesAsync();
 
-        await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
+        // await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
     }
 }
