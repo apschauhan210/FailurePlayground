@@ -60,16 +60,21 @@ public class OrderService : IOrderService
             throw new InvalidStatusTransitionException($"Cannot change status from {order.Status} to {toStatus}");
         }
 
+        await Task.Delay(10000);
+
         // CompleteOrder handles all the Completion steps(status change, payment, emitting event and comitting transactions)
-        if (toStatus == OrderStatus.Completed)
-        {
-            await CompleteOrder(order, idempotencyKey);
-        }
-        else // Just change the status and save in DB
-        {
+        // if (toStatus == OrderStatus.Completed)
+        // {
+        //     await CompleteOrder(order, idempotencyKey);
+        // }
+        // else // Just change the status and save in DB
+        // {
+        //     order.Status = toStatus;
+        //     await _db.SaveChangesAsync();
+        // }
+
             order.Status = toStatus;
             await _db.SaveChangesAsync();
-        }
 
         return order;
     }
