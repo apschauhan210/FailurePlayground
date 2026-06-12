@@ -73,8 +73,9 @@ public class OrderService : IOrderService
         //     await _db.SaveChangesAsync();
         // }
 
-            order.Status = toStatus;
-            await _db.SaveChangesAsync();
+        order.Status = toStatus;
+        order.Version++;
+        await _db.SaveChangesAsync();
 
         return order;
     }

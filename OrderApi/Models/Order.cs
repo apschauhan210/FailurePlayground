@@ -15,4 +15,7 @@ public class Order
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    [ConcurrencyCheck]
+    public int Version {get; set;}
 }
