@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using OrderApi.Data;
 using OrderApi.Enums;
@@ -16,15 +15,19 @@ public class OrderService : IOrderService
     private IPaymentGateway _paymentGateway;
     private ILogger<OrderService> _logger;
 
+    private ICircuitBreaker _circuitBreaker;
+
     private static readonly int maxAttempts = 3;
 
-    public OrderService(AppDbContext db, IPaymentGateway paymentGateway, ILogger<OrderService> logger)
+    public OrderService(AppDbContext db, IPaymentGateway paymentGateway, ILogger<OrderService> logger, ICircuitBreaker circuitBreaker)
     {
         _db = db;
         orders = db.Orders;
 
         _paymentGateway = paymentGateway;
         _logger = logger;
+
+        _circuitBreaker = circuitBreaker;
     }
 
     public async Task<Order> CreateOrderAsync(Order order)
@@ -63,18 +66,18 @@ public class OrderService : IOrderService
         await Task.Delay(10000);
 
         // CompleteOrder handles all the Completion steps(status change, payment, emitting event and comitting transactions)
-        // if (toStatus == OrderStatus.Completed)
-        // {
-        //     await CompleteOrder(order, idempotencyKey);
-        // }
-        // else // Just change the status and save in DB
-        // {
-        //     order.Status = toStatus;
-        //     await _db.SaveChangesAsync();
-        // }
-
+        if (toStatus == OrderStatus.Completed)
+        {
+            await CompleteOrder(order, idempotencyKey);
+        }
+        else // Just change the status and save in DB
+        {
             order.Status = toStatus;
             await _db.SaveChangesAsync();
+        }
+
+        // order.Status = toStatus;
+        // await _db.SaveChangesAsync();
 
         return order;
     }
@@ -133,21 +136,32 @@ public class OrderService : IOrderService
 
     private async Task ChargePaymentAsync(Order order, string idempotencyKey)
     {
-        for (int attempt = 1; attempt <= 3; attempt++)
+        string res = await _circuitBreaker.ExecuteAsync(() => _paymentGateway.ChargeAsync(order.Id, idempotencyKey));
+    }
+
+
+    public async Task TestTransaction(long orderId)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
+        try
         {
-            try
-            {
-                _logger.LogInformation($"Charging for Order: {order.Id}, attempt: {attempt}");
-                await _paymentGateway.ChargeAsync(order.Id, idempotencyKey);
-                break;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning($"Payment attempt {attempt} failed for order {order.Id}");
-                if (attempt == maxAttempts)
-                    throw;
-                await Task.Delay(1000);
-            }
+            Order order = await _db.Orders.FirstAsync(o => o.Id == orderId);
+
+            order.Status = OrderStatus.Completed;
+
+            await _db.SaveChangesAsync();
+
+            await Task.Delay(15000);
+
+            throw new Exception("Boom");
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
         }
     }
 }

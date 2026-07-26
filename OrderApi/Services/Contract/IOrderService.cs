@@ -10,4 +10,6 @@ public interface IOrderService
     Task<Order> GetOrderByIdAsync(long id);
 
     Task<Order> ChangeStatusAsync(long id, OrderStatus toStatus, string idempotencyKey);
+
+    Task TestTransaction(long orderId);
 }

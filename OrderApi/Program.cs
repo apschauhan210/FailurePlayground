@@ -18,6 +18,8 @@ builder.Services.AddControllers()
             .Add(new JsonStringEnumConverter());
     });
 
+builder.Services.AddSingleton<ICircuitBreaker, CircuitBreaker>();
+
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IPaymentGateway, PaymentGateway>();
 builder.Services.AddScoped<IEmailService, EmailService>();

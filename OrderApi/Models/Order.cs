@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using OrderApi.Enums;
 
 namespace OrderApi.Models;
@@ -15,4 +16,8 @@ public class Order
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    [Timestamp]
+    [Column("xmin")]
+    public uint Version {get; private set;}
 }

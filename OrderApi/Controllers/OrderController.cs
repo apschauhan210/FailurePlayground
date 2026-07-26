@@ -47,4 +47,18 @@ public class OrderController: ControllerBase
         
         return Ok(await _orderService.ChangeStatusAsync(id, status, idempotencyKey));
     }
+
+    [HttpPatch("transaction/{orderId:long}")]
+    public async Task<IActionResult> TestTransaction(long orderId)
+    {
+        try
+        {
+            await _orderService.TestTransaction(orderId);
+            return Ok();
+        }
+        catch
+        {
+            throw;
+        }
+    }
 }
